@@ -1,98 +1,108 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {
+  PaymentSDKBillingDetails,
+  PaymentSDKConfiguration,
+  PaymentSDKShippingDetails,
+  PaymentSDKTheme,
+  RNPaymentSDKLibrary,
+} from '@paytabs/react-native-paytabs';
+import React from 'react';
+import { Alert, Button, StyleSheet, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function App() {
+  const handlePayment = () => {
+    // Configure billing details
+    let billingDetails = new PaymentSDKBillingDetails(
+      'John Smith', // name
+      'email@test.com', // email
+      '+971501234567', // phone
+      'Address line', // addressLine
+      'Dubai', // city
+      'Dubai', // state
+      'ae', // countryCode (ISO alpha 2)
+      '12345', // zip
+    );
 
-export default function HomeScreen() {
+    // Configure shipping details (optional)
+    let shippingDetails = new PaymentSDKShippingDetails(
+      'John Smith',
+      'email@test.com',
+      '+971501234567',
+      'Address line',
+      'Dubai',
+      'Dubai',
+      'ae',
+      '12345',
+    );
+
+    // Create payment configuration
+    let configuration = new PaymentSDKConfiguration();
+    configuration.profileID = 'PROFILE_ID';
+    configuration.serverKey = 'SERVER_KEY';
+    configuration.clientKey = 'CLIENT_KEY';
+    configuration.cartID = '12345';
+    configuration.currency = 'AED';
+    configuration.cartDescription = 'Test Purchase';
+    configuration.merchantCountryCode = 'ae';
+    configuration.merchantName = 'Your Store Name';
+    configuration.amount = 20;
+    configuration.screenTitle = 'Pay with Card';
+    configuration.paymentMode = 'test';
+
+    // Attach billing and shipping details
+    configuration.billingDetails = billingDetails;
+    configuration.shippingDetails = shippingDetails;
+
+    // Optional configurations
+    configuration.showBillingInfo = true;
+    configuration.showShippingInfo = true;
+    configuration.forceShippingInfo = false;
+
+    // Set timeout (in seconds, minimum 60)
+    configuration.expiryTime = 120;
+
+    // Optional: Customize theme
+    let theme = new PaymentSDKTheme();
+    theme.backgroundColor = '#FFFFFF';
+    theme.primaryColor = '#2474bc';
+    configuration.theme = theme;
+
+    // Start card payment
+    RNPaymentSDKLibrary.startCardPayment(JSON.stringify(configuration))
+      .then((result) => {
+        if (result['PaymentDetails'] != null) {
+          // Payment successful - handle transaction details
+          let paymentDetails = result['PaymentDetails'];
+          console.log('Payment Details:', paymentDetails);
+
+          Alert.alert(
+            'Payment Successful',
+            `Transaction Ref: ${paymentDetails.transactionReference}`,
+          );
+        } else if (result['Event'] == 'CancelPayment') {
+          // User cancelled payment
+          console.log('Payment Cancelled');
+          Alert.alert('Payment Cancelled', 'You cancelled the payment');
+        }
+      })
+      .catch((error) => {
+        // Handle payment error
+        console.log('Payment Error:', error);
+        Alert.alert('Payment Error', error.message || 'An error occurred');
+      });
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <Button title='Pay with PayTabs' onPress={handlePayment} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+    backgroundColor: '#F5FCFF',
   },
 });
